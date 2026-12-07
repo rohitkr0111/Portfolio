@@ -30,7 +30,7 @@ const Footer = () => {
         <div className="footer__brand">
           <img src={logopic} alt="Rohit Kumar" className="footer__logo" />
           <p className="footer__brand-text">
-            MERN dev from Bhopal. Building things, breaking things, learning stuff.
+            MERN dev based in Bangalore. Building things, breaking things, learning stuff.
           </p>
           <div className="footer__socials">
             {LINKS.map(({ label, href }) => (
@@ -58,7 +58,7 @@ const Footer = () => {
             <a href="mailto:rohitkumarsingh1168@gmail.com" className="footer__contact-item">
               rohitkumarsingh1168@gmail.com
             </a>
-            <span className="footer__contact-item">Bhopal, India</span>
+            <span className="footer__contact-item">Bangalore, India</span>
           </div>
         </div>
       </div>

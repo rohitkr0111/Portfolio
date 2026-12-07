@@ -7,7 +7,7 @@ import './Contact.css';
 const CONTACT_INFO = [
   { icon: mail_icon, label: 'Email', value: 'rohitkumarsingh1168@gmail.com', href: 'mailto:rohitkumarsingh1168@gmail.com' },
   { icon: call_icon, label: 'Phone', value: '+91 7004545342', href: 'tel:+917004545342' },
-  { icon: location_icon, label: 'Location', value: 'Bhopal, India', href: null },
+  { icon: location_icon, label: 'Location', value: 'Bangalore, India', href: null },
 ];
 
 const Contact = () => {

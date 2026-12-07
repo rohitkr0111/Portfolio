@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import profile_img from '../../assets/prop124.png';
 import './About.css';
 
-const LEETCODE_USERNAME = 'rohitsinghrajput0111';
+const LEETCODE_USERNAME = 'rohitkr0111';
 const LC_CACHE_KEY = 'lc_stats_v1';
 
 const useLeetCode = () => {
@@ -26,7 +26,7 @@ const useLeetCode = () => {
           hard:   j.hardSolved   ?? 110,
         };
         setData(fresh);
-        try { sessionStorage.setItem(LC_CACHE_KEY, JSON.stringify(fresh)); } catch {}
+        try { sessionStorage.setItem(LC_CACHE_KEY, JSON.stringify(fresh)); } catch { /* storage is optional */ }
       })
       .catch(() => {
         /* API failed — show accurate static fallback */
@@ -171,7 +171,7 @@ const About = () => {
           <div className="about__content-col">
             <div className="about__bio">
               <p>
-                Hey, I'm <strong>Rohit</strong> — a <strong>B.Tech CSE student</strong> from Bhopal
+                Hey, I'm <strong>Rohit</strong> — a <strong>B.Tech CSE student</strong> based in Bangalore
                 (Oriental Institute of Science &amp; Technology, batch of 2027).
                 I got into web dev properly in my first year, broke everything,
                 then gradually figured it out.

@@ -25,8 +25,6 @@
 /* Preserve each project's complete screenshot within the preview area. */
 .project-image img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center}
 .project-image:hover img{transform:scale(.98)}
-.project-image>span{top:auto;right:16px;bottom:16px;transform:none;opacity:0;transition:opacity .2s ease}
-.project-image:hover>span,.project-image:focus-visible>span{opacity:1}
 
 /* A warm studio palette ties the illustration, projects and content together. */
 :root{--studio-ink:#241510;--studio-muted:#6f6058;--studio-paper:#f6f2ec;--studio-white:#fffaf5;--studio-orange:#e9540d;--studio-line:#dfd2c7;color:var(--studio-ink);background:var(--studio-paper)}
@@ -58,13 +56,11 @@ body{background:var(--studio-paper)}
 .project-card:nth-child(3) .project-image{background:#eadfd2}
 .project-card:nth-child(4) .project-image{background:#dcdedc}
 .project-card:nth-child(5) .project-image{background:#dedbe6}
-.project-image>span{background:#d94309;box-shadow:0 8px 25px rgba(76,28,8,.2)}
 
 /* Each preview gets a backdrop drawn from its own project's visual palette. */
 .project-image{isolation:isolate}
 .project-image::before{content:'';position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.5;background-image:linear-gradient(rgba(255,255,255,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.09) 1px,transparent 1px);background-size:42px 42px;mask-image:linear-gradient(135deg,#000,transparent 75%)}
 .project-image img{z-index:1;padding:clamp(14px,2.2vw,34px);filter:drop-shadow(0 18px 28px rgba(12,14,35,.25))}
-.project-image>span{z-index:2}
 .project-card:nth-child(1) .project-image{background:radial-gradient(circle at 75% 20%,#f9a332 0,transparent 40%),linear-gradient(135deg,#4e1019,#a5202c 60%,#ed6e1b)}
 .project-card:nth-child(2) .project-image{background:radial-gradient(circle at 80% 15%,#739dff 0,transparent 38%),linear-gradient(135deg,#11255f,#2853bc 65%,#547ce2)}
 .project-card:nth-child(3) .project-image{background:radial-gradient(circle at 18% 15%,#f6cbe8 0,transparent 40%),radial-gradient(circle at 85% 85%,#b9d7ff 0,transparent 38%),linear-gradient(135deg,#f2efff,#c8baf4)}
@@ -188,3 +184,51 @@ body{background:var(--studio-paper)}
 .intro-word{display:inline-block;transform:translateY(0);transition:transform .75s cubic-bezier(.22,1,.36,1);transition-delay:calc(var(--word-index) * 35ms)}
 .intro-title.scroll-reveal--pending .intro-word{transform:translateY(110%)}
 @media(prefers-reduced-motion:reduce){.scroll-reveal,.scroll-reveal--pending,.intro-word,.intro-title.scroll-reveal--pending .intro-word{opacity:1;transform:none;transition:none}}
+
+/* A more balanced question section, with a clear next step. */
+.faq-layout{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:clamp(40px,8vw,120px);align-items:start}
+.faq-aside .section-heading{display:block;margin-bottom:clamp(36px,5vw,64px)}
+.faq-aside .section-heading p{text-align:left;margin-top:24px;max-width:340px;font-size:1rem}
+.faq-contact-card{max-width:440px;padding:clamp(24px,3vw,36px);border:1px solid #ddc8b9;border-radius:20px;background:#fffaf5}
+.faq-contact-card__label{font:500 .75rem 'DM Mono',monospace;letter-spacing:.08em;color:#a15026}
+.faq-contact-card h3{max-width:300px;margin:25px 0 14px;font-size:clamp(1.7rem,2.5vw,2.4rem);line-height:1.05;letter-spacing:-.055em}
+.faq-contact-card p{color:#6f6058;font-size:1rem;line-height:1.6}
+.faq-contact-card>a{display:inline-flex;align-items:center;gap:18px;margin-top:12px;color:#a43b09;font-weight:700;border-bottom:1px solid currentColor;padding-bottom:5px}
+.faq-contact-card__location{border-top:1px solid #eadbd1;margin-top:32px;padding-top:18px;color:#76675e;font-size:.875rem}
+.faq-list{width:100%;max-width:none;margin:0}
+.faq-list details{padding:26px 0}
+.faq-list summary{gap:20px;line-height:1.35}
+.faq-list details p{font-size:1rem}
+@media(max-width:900px){.faq-layout{grid-template-columns:1fr;gap:46px}.faq-contact-card{max-width:none}.faq-aside .section-heading{margin-bottom:30px}}
+
+/* Consistent footer type hierarchy. The wordmark remains deliberately oversized. */
+.footer-final__label,.footer-final__links h2{font-size:.875rem;line-height:1.4}
+.footer-final__links a{font-size:1rem;line-height:1.45}
+.footer-final__status,.footer-final__bottom{font-size:.875rem;line-height:1.5}
+.footer-final__email{font-size:clamp(1rem,2vw,1.8rem);line-height:1.2}
+@media(max-width:900px){.footer-final__email{font-size:clamp(.82rem,3.8vw,1.65rem)}}
+
+/* Avoid costly blur and large filtered layers during scrolling. */
+.header--scrolled{backdrop-filter:none}
+.avatar img,.project-image img{filter:none}
+.project-card{box-shadow:none}
+.cursor-dot{will-change:transform}
+
+/* Footer type scale: labels 14px, navigation and status 16px, email as the lead. */
+.footer-final__top{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.footer-final__label,.footer-final__links h2{font-family:'DM Sans',sans-serif;font-size:1.125rem;font-weight:700;line-height:1.4;letter-spacing:0;color:#f8f8f8}
+.footer-final__links a,.footer-final__status{font-size:1rem;font-weight:500;line-height:1.5}
+.footer-final__links>div{gap:12px}
+.footer-final__status{color:#e0e0e0}
+.footer-final__status span:last-child,.footer-final__bottom{color:#b7b7b7}
+.footer-final__bottom{font-size:.875rem;line-height:1.5}
+.footer-final__email{font-size:clamp(1rem,1.8vw,2rem);line-height:1.2;letter-spacing:-.04em}
+@media(max-width:900px){.footer-final__top{grid-template-columns:minmax(0,1fr)}.footer-final__email{font-size:clamp(1rem,4.2vw,1.65rem)}}
+@media(max-width:360px){.footer-final__email .footer-final__arrow{display:none}}
+
+
+/* A quick, compositor-friendly wipe between same-page sections. */
+.section-transition{position:fixed;inset:0;z-index:100;pointer-events:none;background:#f6f2ec;transform:translate3d(0,-101%,0)}
+.section-transition--cover{transform:translate3d(0,0,0);transition:transform .22s cubic-bezier(.65,0,.35,1)}
+.section-transition--exit{transform:translate3d(0,101%,0);transition:transform .24s cubic-bezier(.65,0,.35,1)}
+@media(prefers-reduced-motion:reduce){.section-transition{display:none}}

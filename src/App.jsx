@@ -33,17 +33,43 @@ const questions = [
 
 function App() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
+  const [scrolled, setScrolled] = useState(() => window.scrollY > window.innerHeight * 0.7);
+  const [sectionTransition, setSectionTransition] = useState('idle');
   const avatarRef = useRef(null);
   const cursorRef = useRef(null);
   const footerWordmarkRef = useRef(null);
+  useEffect(() => {
+    let coverTimer = 0;
+    let exitTimer = 0;
+    let transitioning = false;
+    const onAnchorClick = (event) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const link = event.target instanceof Element ? event.target.closest('a[href^="#"]') : null;
+      if (!link || link.classList.contains('skip-link') || link.target || link.hasAttribute('download')) return;
+      const hash = link.getAttribute('href');
+      const target = hash && hash.length > 1 ? document.getElementById(hash.slice(1)) : null;
+      if (!target) return;
+      event.preventDefault();
+      if (transitioning) return;
+      transitioning = true;
+      setSectionTransition('cover');
+      coverTimer = window.setTimeout(() => {
+        if (window.location.hash !== hash) window.history.pushState(null, '', hash);
+        target.scrollIntoView({ behavior: 'instant', block: 'start' });
+        setSectionTransition('exit');
+        exitTimer = window.setTimeout(() => { setSectionTransition('idle'); transitioning = false; }, 240);
+      }, 220);
+    };
+    document.addEventListener('click', onAnchorClick);
+    return () => { document.removeEventListener('click', onAnchorClick); window.clearTimeout(coverTimer); window.clearTimeout(exitTimer); };
+  }, []);
   useEffect(() => {
     if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
     const selectors = [
       '.intro h2', '.skill-pills', '.intro-columns > div', '.section-heading h2', '.section-heading p',
       '.project-copy > div', '.project-image', '.service-row', '.process-grid article',
       '.about-image', '.about > div:last-child', '.resume-download', '.resume-details > div',
-      '.faq-list details', '.contact > div', '.contact > img', '.footer-final__hello', '.footer-final__links > div', '.footer-final__bottom',
+      '.faq-list details', '.faq-contact-card', '.contact > div', '.contact > img', '.footer-final__hello', '.footer-final__links > div', '.footer-final__bottom',
     ];
     const elements = Array.from(document.querySelectorAll(selectors.join(',')));
     const observer = new IntersectionObserver((entries) => {
@@ -55,9 +81,10 @@ function App() {
         }
       });
     }, { threshold: 0.01, rootMargin: '0px 0px -5% 0px' });
-    elements.forEach((element) => {
+    const belowViewport = elements.map(element => element.getBoundingClientRect().top > window.innerHeight);
+    elements.forEach((element, index) => {
       element.classList.add('scroll-reveal');
-      if (element.getBoundingClientRect().top > window.innerHeight) element.classList.add('scroll-reveal--pending');
+      if (belowViewport[index]) element.classList.add('scroll-reveal--pending');
       const siblings = Array.from(element.parentElement.children);
       element.style.setProperty('--reveal-delay', `${Math.min(siblings.indexOf(element), 3) * 70}ms`);
       observer.observe(element);
@@ -65,19 +92,35 @@ function App() {
     return () => { observer.disconnect(); elements.forEach((element) => { element.classList.remove('scroll-reveal', 'scroll-reveal--pending', 'scroll-reveal--visible'); element.style.removeProperty('--reveal-delay'); }); };
   }, []);
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > window.innerHeight * 0.7);
+    let scrollFrame = 0;
+    let avatarFrame = 0;
+    let lastScrolled = window.scrollY > window.innerHeight * 0.7;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onScroll = () => {
+      if (scrollFrame) return;
+      scrollFrame = window.requestAnimationFrame(() => {
+        const next = window.scrollY > window.innerHeight * 0.7;
+        if (next !== lastScrolled) { lastScrolled = next; setScrolled(next); }
+        scrollFrame = 0;
+      });
+    };
     const onKey = (event) => { if (event.key === 'Escape') setMenuOpen(false); };
     const onMove = (event) => {
-      if (!avatarRef.current || event.pointerType === 'touch' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      if (!avatarRef.current || event.pointerType === 'touch' || reducedMotion.matches || window.scrollY > window.innerHeight || avatarFrame) return;
       const x = event.clientX / window.innerWidth - 0.5;
       const y = event.clientY / window.innerHeight - 0.5;
-      avatarRef.current.style.setProperty('--avatar-x', `${x * 25}px`);
-      avatarRef.current.style.setProperty('--avatar-y', `${y * 16}px`);
-      avatarRef.current.style.setProperty('--avatar-rotate', `${x * 4}deg`);
+      avatarFrame = window.requestAnimationFrame(() => {
+        if (avatarRef.current) {
+          avatarRef.current.style.setProperty('--avatar-x', `${x * 25}px`);
+          avatarRef.current.style.setProperty('--avatar-y', `${y * 16}px`);
+          avatarRef.current.style.setProperty('--avatar-rotate', `${x * 4}deg`);
+        }
+        avatarFrame = 0;
+      });
     };
     const reset = () => { if (avatarRef.current) { avatarRef.current.style.setProperty('--avatar-x', '0px'); avatarRef.current.style.setProperty('--avatar-y', '0px'); avatarRef.current.style.setProperty('--avatar-rotate', '0deg'); } };
     window.addEventListener('scroll', onScroll, { passive: true }); window.addEventListener('keydown', onKey); window.addEventListener('pointermove', onMove, { passive: true }); window.addEventListener('blur', reset);
-    return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('keydown', onKey); window.removeEventListener('pointermove', onMove); window.removeEventListener('blur', reset); };
+    return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('keydown', onKey); window.removeEventListener('pointermove', onMove); window.removeEventListener('blur', reset); window.cancelAnimationFrame(scrollFrame); window.cancelAnimationFrame(avatarFrame); };
   }, []);
   useEffect(() => {
     const wordmark = footerWordmarkRef.current;
@@ -97,13 +140,20 @@ function App() {
       document.documentElement.classList.remove('custom-cursor-active');
       if (cursor) cursor.dataset.visible = 'false';
     };
+    let cursorFrame = 0;
+    let pointerX = 0;
+    let pointerY = 0;
     const move = (event) => {
       if (!cursor || event.pointerType === 'touch' || !finePointer.matches || reducedMotion.matches) return;
-      cursor.style.left = `${event.clientX}px`;
-      cursor.style.top = `${event.clientY}px`;
+      pointerX = event.clientX;
+      pointerY = event.clientY;
       cursor.dataset.visible = 'true';
       cursor.dataset.interactive = String(Boolean(event.target instanceof Element && event.target.closest('a, button, summary')));
       document.documentElement.classList.add('custom-cursor-active');
+      if (!cursorFrame) cursorFrame = window.requestAnimationFrame(() => {
+        cursor.style.transform = `translate3d(${pointerX}px, ${pointerY}px, 0) translate(-50%, -50%)`;
+        cursorFrame = 0;
+      });
     };
     const leave = (event) => { if (!event.relatedTarget) hide(); };
     window.addEventListener('pointermove', move, { passive: true });
@@ -117,6 +167,7 @@ function App() {
       window.removeEventListener('blur', hide);
       finePointer.removeEventListener('change', hide);
       reducedMotion.removeEventListener('change', hide);
+      window.cancelAnimationFrame(cursorFrame);
       hide();
     };
   }, []);
@@ -134,17 +185,19 @@ function App() {
     if (event.pointerType === 'touch' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const letters = event.currentTarget.querySelectorAll('span');
     const radius = Math.max(event.currentTarget.clientWidth * 0.32, 120);
-    letters.forEach((letter) => {
+    const weights = Array.from(letters, (letter) => {
       const box = letter.getBoundingClientRect();
       const distance = Math.abs(event.clientX - (box.left + box.width / 2));
       const influence = Math.max(0, 1 - distance / radius);
-      letter.style.setProperty('--letter-weight', (300 + 600 * influence * influence).toFixed(0));
+      return (300 + 600 * influence * influence).toFixed(0);
     });
+    letters.forEach((letter, index) => letter.style.setProperty('--letter-weight', weights[index]));
   };
   const resetFooterLetters = (event) => {
     event.currentTarget.querySelectorAll('span').forEach(letter => letter.style.removeProperty('--letter-weight'));
   };
   return <>
+    <div className={`section-transition section-transition--${sectionTransition}`} aria-hidden="true" />
     <div ref={cursorRef} className="cursor-dot" aria-hidden="true" data-visible="false" />
     <a className="skip-link" href="#main">Skip to content</a>
     <header className={`header ${scrolled ? 'header--scrolled' : ''} ${menuOpen ? 'header--menu-open' : ''}`}>
@@ -163,7 +216,7 @@ function App() {
 
       <section className="intro section-wrap"><h2 className="intro-title" aria-label={introText}>{introText.split(' ').map((word, index) => <span className="intro-word-mask" aria-hidden="true" key={index}><span className="intro-word" style={{'--word-index': index}}>{word}</span>{' '}</span>)}</h2><div className="skill-pills">{skills.map(skill => <span key={skill}>{skill}</span>)}</div><div className="intro-columns"><div><h3>What I do</h3><p>I build responsive websites and full-stack applications with modern tools, from the first interface to the final API.</p></div><div><h3>Who it's for</h3><p>Teams, founders and collaborators looking to turn an idea into a practical, polished product.</p></div><div><h3>What you get</h3><p>Thoughtful interfaces, maintainable code and web experiences that work across screens. <a href="#about">About me</a></p></div></div></section>
 
-      <section id="work" className="work section-wrap"><div className="section-heading"><h2>Selected work <sup>({projects.length})</sup></h2><p>A selection of projects, each built to solve a different problem.<br /><a href="https://github.com/rohitkr0111" target="_blank" rel="noreferrer">More on GitHub</a></p></div><div className="project-stack">{projects.map((project, index) => <article className={`project-card project-card--${index % 2 ? 'dark' : 'light'}`} key={project.name} style={{'--card-index': index}}><div className="project-copy"><div className="project-meta"><span>0{index + 1} / 0{projects.length}</span><span>{project.category}</span></div><div><h3>{project.name}</h3><p className="project-category">{project.category}</p><p className="project-description">{project.description}</p><div className="tags">{project.tags.map(tag => <span key={tag}>{tag}</span>)}</div><a className="project-link" href={project.url} target="_blank" rel="noreferrer">View project <span>↗</span></a></div></div><a className="project-image" href={project.url} target="_blank" rel="noreferrer" aria-label={`Visit ${project.name}`}><img src={project.image} alt={`${project.name} project preview`} loading="lazy" /><span>View project</span></a></article>)}</div></section>
+      <section id="work" className="work section-wrap"><div className="section-heading"><h2>Selected work <sup>({projects.length})</sup></h2><p>A selection of projects, each built to solve a different problem.<br /><a href="https://github.com/rohitkr0111" target="_blank" rel="noreferrer">More on GitHub</a></p></div><div className="project-stack">{projects.map((project, index) => <article className={`project-card project-card--${index % 2 ? 'dark' : 'light'}`} key={project.name} style={{'--card-index': index}}><div className="project-copy"><div className="project-meta"><span>0{index + 1} / 0{projects.length}</span><span>{project.category}</span></div><div><h3>{project.name}</h3><p className="project-category">{project.category}</p><p className="project-description">{project.description}</p><div className="tags">{project.tags.map(tag => <span key={tag}>{tag}</span>)}</div></div></div><a className="project-image" href={project.url} target="_blank" rel="noreferrer" aria-label={`Visit ${project.name}`}><img src={project.image} alt={`${project.name} project preview`} loading="lazy" /></a></article>)}</div></section>
 
       <section id="services" className="services section-wrap"><div className="section-heading"><h2>Five things<br />I do well.</h2><p>From the first idea to the details that make a product work.</p></div><div className="service-list">{services.map(([title, description], i) => <div className="service-row" key={title}><span>0{i + 1}</span><h3>{title}</h3><p>{description}</p></div>)}</div></section>
 
@@ -173,7 +226,7 @@ function App() {
 
       <section id="resume" className="resume section-wrap"><div className="section-heading"><h2>My résumé.</h2><p>The short version: experience, education and tools.</p></div><div className="resume-layout"><div className="resume-download"><span className="eyebrow">RÉSUMÉ</span><h3>Rohit Kumar</h3><p>Full-stack developer building web applications and AI-powered products.</p><a className="button button--dark" href="/Rohit_Kumar.pdf" target="_blank" rel="noreferrer">View résumé <span>↗</span></a></div><div className="resume-details"><div><span>Experience</span><p><strong>Software Developer Intern</strong><br />SustainableBhava · New Delhi<br />Reusable React components and frontend development.</p></div><div><span>Education</span><p><strong>B.Tech, Computer Science</strong><br />Oriental Institute of Science &amp; Technology, Bhopal · 2023–2027</p></div><div><span>Tools</span><p>{skills.join(' · ')}</p></div></div></div></section>
 
-      <section className="faq section-wrap"><div className="section-heading"><h2>Questions,<br />answered.</h2><p>Want to know more? I'd be happy to hear from you.<br /><a href="mailto:rohitkumarsingh1168@gmail.com">Write to me</a></p></div><div className="faq-list">{questions.map(([question, answer], i) => <details key={question} open={i === 0 ? true : undefined}><summary>{question}<span>+</span></summary><p>{answer}</p></details>)}</div></section>
+      <section className="faq section-wrap"><div className="faq-layout"><div className="faq-aside"><div className="section-heading"><h2>Questions,<br />answered.</h2><p>A little more about what I do and how we can work together.</p></div><div className="faq-contact-card"><span className="faq-contact-card__label">STILL CURIOUS?</span><h3>Let's start a conversation.</h3><p>Have a project in mind or an opportunity to share? I'd love to hear about it.</p><a href="mailto:rohitkumarsingh1168@gmail.com">Write to me <span aria-hidden="true">↗</span></a><div className="faq-contact-card__location">Based in Bangalore, India</div></div></div><div className="faq-list">{questions.map(([question, answer], i) => <details key={question} open={i === 0 ? true : undefined}><summary>{question}<span>+</span></summary><p>{answer}</p></details>)}</div></div></section>
 
       <section id="contact" className="contact"><div><span className="eyebrow">LET'S WORK TOGETHER</span><h2>Your next idea starts with <em>one short email.</em></h2><a className="button button--light" href="mailto:rohitkumarsingh1168@gmail.com">Write to me <span>↗</span></a><p>Available for internships and collaborations<br />rohitkumarsingh1168@gmail.com</p></div><img src={avatar} alt="" loading="lazy" /></section>
     </main>
